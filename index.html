@@ -15,10 +15,19 @@
       <p class="lede">A tiny pretend AI that studies your last three moves and still makes questionable decisions.</p>
     </header>
 
+    <div class="match-mode">
+      <label for="target">Match</label>
+      <select id="target" aria-describedby="mode-note">
+        <option value="0">Free play</option>
+        <option value="3">First to 3</option>
+        <option value="5">First to 5</option>
+      </select>
+      <span id="mode-note">Draws do not score.</span>
+    </div>
     <section class="arena">
       <div class="scoreboard">
         <div><span class="label">YOU</span><strong id="player-score">0</strong></div>
-        <div class="round"><span id="round-label">ROUND 1</span><span id="status" role="status" aria-live="polite">Choose a move.</span></div>
+        <div class="round"><span id="round-label">ROUND 1</span><span id="status" role="status" aria-live="polite" aria-atomic="true">Choose a move.</span></div>
         <div><span class="label">AI</span><strong id="ai-score">0</strong></div>
       </div>
       <div class="versus">
@@ -31,6 +40,11 @@
         <strong id="recent-moves">None yet</strong>
       </div>
       <p id="analysis" class="analysis">The algorithm is waiting for a data point.</p>
+      <details class="decision" id="decision" hidden>
+        <summary>How did the AI choose?</summary>
+        <p id="evidence"></p>
+        <p id="accuracy"></p>
+      </details>
     </section>
 
     <section class="controls" aria-label="Choose your move">

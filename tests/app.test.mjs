@@ -206,3 +206,65 @@ test("decorative subtitles stay out of the move button names", () => {
   }
   assert.equal((html.match(/<small(?! aria-hidden)/g) || []).length, 0, "no un-hidden subtitles remain");
 });
+
+test("predictions consider only the prior three moves", () => {
+  const past = ["rock", "rock", "rock", "paper", "paper", "scissors"];
+  const plan = RPS.planMove(past, () => 0);
+  assert.deepEqual(plan, {
+    candidates: ["paper"], predicted: "paper", aiMove: "scissors", evidence: ["paper", "paper", "scissors"]
+  });
+  past.pop();
+  assert.equal(plan.evidence.length, 3);
+  assert.deepEqual(RPS.planMove([], () => 0), {
+    candidates: [], predicted: null, aiMove: "rock", evidence: []
+  });
+});
+
+test("the current move never changes a prediction across all 40 possible histories", () => {
+  const histories = [[]];
+  for (let n = 0; n < RPS.HISTORY_LIMIT; n++) {
+    for (const past of histories.filter(h => h.length === n)) {
+      for (const move of MOVES) histories.push([...past, move]);
+    }
+  }
+  assert.equal(histories.length, 40);
+  for (const history of histories) {
+    const input = { ...RPS.initialState(), history, round: history.length + 1 };
+    const before = JSON.stringify(input);
+    for (const seed of [0, 0.49, 0.5, 0.99]) {
+      const plan = RPS.planMove(history, () => seed);
+      if (history.length) {
+        const counts = RPS.countMoves(history);
+        assert.equal(counts[plan.predicted], Math.max(...Object.values(counts)));
+        assert.equal(RPS.counters[plan.predicted], plan.aiMove);
+      }
+      for (const move of MOVES) {
+        const turn = RPS.playTurn(input, move, 3, () => seed);
+        assert.deepEqual(turn.plan, plan);
+        assert.equal(turn.aiMove, plan.aiMove);
+      }
+    }
+    assert.equal(JSON.stringify(input), before);
+  }
+});
+
+test("both scores freeze once either side reaches the goal", () => {
+  for (const goal of [3, 5]) {
+    const state = { player: goal - 1, ai: goal - 1, round: goal * 2 - 1, streak: 0, history: ["rock"] };
+    for (const [move, side] of [["scissors", "player"], ["rock", "ai"], ["paper", null]]) {
+      const turn = RPS.playTurn(state, move, goal, () => 0);
+      assert.equal(turn.winner, side);
+      if (side) {
+        assert.equal(turn.state[side], goal);
+        assert.equal(RPS.playTurn(turn.state, move, goal, () => assert.fail("match ended")), null);
+      } else {
+        assert.equal(turn.state.player, goal - 1);
+        assert.equal(turn.state.ai, goal - 1);
+        assert.ok(RPS.playTurn(turn.state, "rock", goal, () => 0));
+      }
+    }
+  }
+  const state = { ...RPS.initialState(), player: 200, round: 201 };
+  assert.equal(RPS.playTurn(state, "rock", 0, () => 0).winner, null);
+  assert.equal(RPS.playTurn(state, "spoon", 0, () => assert.fail("invalid move")), null);
+});

@@ -6,6 +6,6 @@
   "license": "MIT",
   "scripts": {
     "check": "node --check game.js && node --check app.js",
-    "test": "node --test tests/app.test.mjs"
+    "test": "node --test tests/app.test.mjs && node tests/browser.cjs"
   }
 }

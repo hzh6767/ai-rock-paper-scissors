@@ -32,10 +32,36 @@
     return moves.filter(function (move) { return counts[move] === top; });
   }
 
-  function chooseAiMove(history, random) {
+  // Snapshot only the moves already visible to the opponent.
+  function planMove(history, random) {
     var rng = random || Math.random;
-    if (!history || history.length === 0) return pick(moves, rng);
-    return counters[pick(mostUsedMoves(history), rng)];
+    var evidence = (history || []).slice(-HISTORY_LIMIT);
+    if (evidence.length === 0) {
+      return { aiMove: pick(moves, rng), predicted: null, candidates: [], evidence: [] };
+    }
+    var candidates = mostUsedMoves(evidence);
+    var predicted = pick(candidates, rng);
+    return { aiMove: counters[predicted], predicted: predicted, candidates: candidates, evidence: evidence };
+  }
+
+  function chooseAiMove(history, random) {
+    return planMove(history, random).aiMove;
+  }
+
+  function winner(state, target) {
+    if (target !== 3 && target !== 5) return null;
+    if (state.player >= target) return "player";
+    if (state.ai >= target) return "ai";
+    return null;
+  }
+
+  function playTurn(state, move, target, random) {
+    if (winner(state, target) || moves.indexOf(move) < 0) return null;
+    var plan = planMove(state.history, random);
+    var turn = nextState(state, move, plan.aiMove);
+    turn.plan = plan;
+    turn.winner = winner(turn.state, target);
+    return turn;
   }
 
   function resolveRound(playerMove, aiMove) {
@@ -81,7 +107,10 @@
     HISTORY_LIMIT: HISTORY_LIMIT,
     countMoves: countMoves,
     mostUsedMoves: mostUsedMoves,
+    planMove: planMove,
     chooseAiMove: chooseAiMove,
+    winner: winner,
+    playTurn: playTurn,
     resolveRound: resolveRound,
     initialState: initialState,
     nextState: nextState,
