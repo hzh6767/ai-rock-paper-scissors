@@ -13,11 +13,18 @@
     status.className = className || "";
   }
 
+  function showHistory() {
+    $("recent-moves").textContent = state.history.map(move => labels[move]).join(" → ") || "None yet";
+    const draws = state.round - 1 - state.player - state.ai;
+    $("draws").textContent = `Draws: ${draws}`;
+  }
+
   function play(playerMove) {
     const aiMove = chooseAiMove(state.history);
     const analysis = describeRound(state.history.length ? aiMove : null);
     const turn = nextState(state, playerMove, aiMove);
     Object.assign(state, turn.state);
+    showHistory();
 
     $("player-choice").textContent = labels[playerMove];
     $("ai-choice").textContent = labels[aiMove];
@@ -38,6 +45,7 @@
   moveButtons.forEach((button) => button.addEventListener("click", () => play(button.dataset.move)));
   $("reset").addEventListener("click", () => {
     Object.assign(state, initialState());
+    showHistory();
     ["player-choice", "ai-choice"].forEach((id) => { $(id).textContent = "?"; });
     $("player-score").textContent = "0";
     $("ai-score").textContent = "0";

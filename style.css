@@ -44,3 +44,20 @@ footer { display: flex; justify-content: space-between; align-items: center; col
   .choice-card { padding-inline: 3px; }
   .choice { font-size: clamp(1rem, 4.6vw, 1.3rem); letter-spacing: .04em; }
 }
+.memory {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .35rem 1rem;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.memory strong { color: var(--accent); letter-spacing: .04em; }
+footer { flex-wrap: wrap; gap: .5rem; }
+@media (prefers-reduced-motion: reduce) {
+  .move { transition: none; }
+  .move:hover, .move:focus-visible { transform: none; }
+}

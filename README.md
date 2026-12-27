@@ -2,6 +2,8 @@
 
 A deliberately unserious offline AI rock-paper-scissors game. The tiny pretend model watches the last three player moves, predicts the player's most common move, and then confidently chooses the counter. When two moves are equally common, it picks between them at random, so a predictable pattern of play does not produce a predictable opponent. It is a playful demo of a simple adaptive policy, not machine learning.
 
+The arena shows your last three moves from oldest to newest. Those are the moves the opponent will use next. The footer keeps a running count of draws and your current winning streak. Reset clears the scores and the opponent's memory.
+
 ## Run
 
 Open `index.html` in a browser. No build step, server, account, network request, or API key is needed. The game works from `file://`.

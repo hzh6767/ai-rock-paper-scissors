@@ -40,10 +40,7 @@ test("resolveRound covers all nine matchups", () => {
 });
 
 test("chooseAiMove falls back to a random legal move on an empty history", () => {
-  const seen = new Set();
-  for (let i = 0; i < 60; i += 1) seen.add(RPS.chooseAiMove([], Math.random));
-  for (const m of seen) assert.ok(MOVES.includes(m), `${m} is a legal move`);
-  assert.ok(seen.size > 1, "empty history does not always produce the same move");
+  assert.deepEqual([0, 0.4, 0.999].map(n => RPS.chooseAiMove([], () => n)), MOVES);
 });
 
 test("countMoves tallies each move and does not leak state between calls", () => {
@@ -151,7 +148,8 @@ test("app.js wires every element the page defines", () => {
     querySelectorAll: (sel) => (sel === "[data-move]" ? moves.map((m) => nodes.get(m)) : [])
   };
 
-  const ctx = vm.createContext({ document, RPS, console });
+  // Pick rock for the opening and the first candidate on ties.
+  const ctx = vm.createContext({ document, RPS, console, Math: { random: () => 0, floor: Math.floor } });
   vm.runInContext(readFileSync(join(root, "game.js"), "utf8"), ctx);
   vm.runInContext(readFileSync(join(root, "app.js"), "utf8"), ctx);
 
@@ -170,17 +168,24 @@ test("app.js wires every element the page defines", () => {
   assert.equal(nodes.get("ai-score").textContent, "0");
   assert.equal(nodes.get("round-label").textContent, "ROUND 1");
   assert.equal(nodes.get("streak").textContent, "Streak: 0");
+  assert.equal(nodes.get("recent-moves").textContent, "None yet");
+  assert.equal(nodes.get("draws").textContent, "Draws: 0");
   assert.equal(nodes.get("player-choice").textContent, "?");
   assert.equal(nodes.get("ai-choice").textContent, "?");
 
   handlers.get("rock:click")();
   assert.match(nodes.get("analysis").textContent, /opening move was random/);
+  assert.equal(nodes.get("draws").textContent, "Draws: 1");
   assert.match(String(nodes.get("round-label").textContent), /^ROUND 2$/, "round advances after a move");
   assert.ok(MOVES.map((m) => RPS.labels[m]).includes(nodes.get("player-choice").textContent));
   assert.ok(MOVES.map((m) => RPS.labels[m]).includes(nodes.get("ai-choice").textContent));
   assert.ok(["win", "lose", ""].includes(status.className));
   handlers.get("scissors:click")();
   assert.match(nodes.get("analysis").textContent, /It predicted rock\./);
+  assert.equal(nodes.get("draws").textContent, "Draws: 1");
+  handlers.get("paper:click")();
+  handlers.get("rock:click")();
+  assert.equal(nodes.get("recent-moves").textContent, "SCISSORS → PAPER → ROCK");
 });
 
 test("index.html scopes the live region to the status node only", () => {
